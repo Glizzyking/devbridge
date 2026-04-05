@@ -13,6 +13,9 @@
     <div class="nav-tabs">
       <button class="tab active" data-view="claude">Claude</button>
       <button class="tab" data-view="services">Services</button>
+      <button class="tab" data-view="files">Files</button>
+      <button class="tab" data-view="tools">Tools</button>
+      <button class="tab" data-view="clipboard">Clipboard</button>
     </div>
   </nav>
 
@@ -36,10 +39,33 @@
         <button id="add-port-btn">Open</button>
       </div>
     </section>
+
+    <section id="view-files" class="view">
+      <div class="view-placeholder">
+        <h2>Files</h2>
+        <p>File browser coming soon</p>
+      </div>
+    </section>
+
+    <section id="view-tools" class="view">
+      <div class="view-placeholder">
+        <h2>Tools</h2>
+        <p>Tool launcher coming soon</p>
+      </div>
+    </section>
+
+    <section id="view-clipboard" class="view">
+      <div class="view-placeholder">
+        <h2>Clipboard</h2>
+        <p>Shared clipboard coming soon</p>
+      </div>
+    </section>
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
   <script src="/app.js"></script>
+  <script src="/claude.js"></script>
+  <script src="/services.js"></script>
 </body>
 </html>
