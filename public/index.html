@@ -1,1 +1,45 @@
-<html><body><h1>DevBridge</h1></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevBridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+  <nav id="nav">
+    <div class="nav-brand">DevBridge</div>
+    <div class="nav-tabs">
+      <button class="tab active" data-view="claude">Claude</button>
+      <button class="tab" data-view="services">Services</button>
+    </div>
+  </nav>
+
+  <main>
+    <section id="view-claude" class="view active">
+      <div id="chat-messages" class="chat-messages"></div>
+      <div class="chat-input-area">
+        <textarea id="chat-input" placeholder="Send a message to Claude..." rows="1"></textarea>
+        <button id="chat-send">Send</button>
+      </div>
+    </section>
+
+    <section id="view-services" class="view">
+      <div class="services-header">
+        <h2>Localhost Services</h2>
+        <button id="refresh-ports">Refresh</button>
+      </div>
+      <div id="port-list" class="port-list"></div>
+      <div class="add-port">
+        <input id="add-port-input" type="number" placeholder="Port number" min="1" max="65535">
+        <button id="add-port-btn">Open</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
