@@ -55,10 +55,15 @@
     </section>
 
     <section id="view-clipboard" class="view">
-      <div class="view-placeholder">
-        <h2>Clipboard</h2>
-        <p>Shared clipboard coming soon</p>
+      <div class="clipboard-header">
+        <h2>Shared Clipboard</h2>
+        <button id="clipboard-clear">Clear All</button>
       </div>
+      <div class="clipboard-input-area">
+        <textarea id="clipboard-input" placeholder="Type or paste text to share..." rows="2"></textarea>
+        <button id="clipboard-share">Share</button>
+      </div>
+      <div id="clipboard-list" class="clipboard-list"></div>
     </section>
   </main>
 
@@ -67,5 +72,6 @@
   <script src="/app.js"></script>
   <script src="/claude.js"></script>
   <script src="/services.js"></script>
+  <script src="/clipboard.js"></script>
 </body>
 </html>

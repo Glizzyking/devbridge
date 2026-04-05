@@ -2,6 +2,7 @@ import { loadConfig, type DevBridgeConfig } from "./config";
 import { proxyRequest } from "./proxy";
 import { scanPorts, type PortInfo } from "./port-scanner";
 import { ClaudeBridge, type ClaudeMessage } from "./claude-bridge";
+import { SharedClipboard, type ClipboardMessage } from "./clipboard";
 import { join } from "path";
 
 interface WsData {
@@ -12,6 +13,7 @@ interface WsData {
 
 let cachedPorts: PortInfo[] = [];
 let claudeBridge: ClaudeBridge;
+let clipboard: SharedClipboard;
 
 function getContentType(path: string): string {
   if (path.endsWith(".html")) return "text/html";
@@ -24,6 +26,7 @@ function getContentType(path: string): string {
 export async function startServer(configPath?: string) {
   const config = await loadConfig(configPath);
   claudeBridge = new ClaudeBridge(config.claudeCommand);
+  clipboard = new SharedClipboard(config.clipboard.maxHistory);
 
   // Start port scanning loop
   const scan = async () => {
@@ -87,6 +90,26 @@ export async function startServer(configPath?: string) {
         );
       }
 
+      // API: clipboard
+      if (url.pathname === "/api/clipboard" && req.method === "GET") {
+        return new Response(JSON.stringify(clipboard.getHistory()), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.pathname === "/api/clipboard" && req.method === "POST") {
+        const body = await req.json();
+        const item = clipboard.push(body.content, body.source || "unknown");
+        return new Response(JSON.stringify(item), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.pathname === "/api/clipboard" && req.method === "DELETE") {
+        clipboard.clear();
+        return new Response(JSON.stringify({ ok: true }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
       // Proxy: /proxy/:port/...
       const proxyMatch = url.pathname.match(/^\/proxy\/(\d+)(\/.*)?$/);
       if (proxyMatch) {
@@ -125,7 +148,12 @@ export async function startServer(configPath?: string) {
             sessionId: claudeBridge.getSessionId(),
           }));
         }
-        // clipboard and tool channels will be added in later tasks
+        if (data.channel === "clipboard") {
+          const listener = (msg: ClipboardMessage) => { ws.send(JSON.stringify(msg)); };
+          data.listener = listener;
+          clipboard.addListener(listener);
+          ws.send(JSON.stringify({ type: "clipboard", action: "history", items: clipboard.getHistory() }));
+        }
       },
       async message(ws, message) {
         const data = ws.data as WsData;
@@ -138,14 +166,15 @@ export async function startServer(configPath?: string) {
             ws.send(JSON.stringify({ type: "error", content: "Invalid message format" }));
           }
         }
-        // clipboard and tool channels will be added in later tasks
       },
       close(ws) {
         const data = ws.data as WsData;
         if (data.channel === "claude" && data.listener) {
           claudeBridge.removeListener(data.listener);
         }
-        // clipboard and tool channels will be added in later tasks
+        if (data.channel === "clipboard" && data.listener) {
+          clipboard.removeListener(data.listener);
+        }
       },
     },
   });
