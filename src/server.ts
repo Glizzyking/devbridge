@@ -4,6 +4,12 @@ import { scanPorts, type PortInfo } from "./port-scanner";
 import { ClaudeBridge, type ClaudeMessage } from "./claude-bridge";
 import { join } from "path";
 
+interface WsData {
+  channel: "claude" | "clipboard" | "tool";
+  toolId?: string;
+  listener?: (msg: any) => void;
+}
+
 let cachedPorts: PortInfo[] = [];
 let claudeBridge: ClaudeBridge;
 
@@ -35,12 +41,21 @@ export async function startServer(configPath?: string) {
     async fetch(req, server) {
       const url = new URL(req.url);
 
-      // WebSocket upgrade for Claude
+      // WebSocket upgrades
       if (url.pathname === "/claude") {
-        const upgraded = server.upgrade(req);
-        if (!upgraded) {
-          return new Response("WebSocket upgrade failed", { status: 400 });
-        }
+        const upgraded = server.upgrade(req, { data: { channel: "claude" } as WsData });
+        if (!upgraded) return new Response("WebSocket upgrade failed", { status: 400 });
+        return undefined as unknown as Response;
+      }
+      if (url.pathname === "/ws/clipboard") {
+        const upgraded = server.upgrade(req, { data: { channel: "clipboard" } as WsData });
+        if (!upgraded) return new Response("WebSocket upgrade failed", { status: 400 });
+        return undefined as unknown as Response;
+      }
+      const toolWsMatch = url.pathname.match(/^\/ws\/tools\/(.+)$/);
+      if (toolWsMatch) {
+        const upgraded = server.upgrade(req, { data: { channel: "tool", toolId: toolWsMatch[1] } as WsData });
+        if (!upgraded) return new Response("WebSocket upgrade failed", { status: 400 });
         return undefined as unknown as Response;
       }
 
@@ -99,40 +114,38 @@ export async function startServer(configPath?: string) {
 
     websocket: {
       open(ws) {
-        const listener = (msg: ClaudeMessage) => {
-          ws.send(JSON.stringify(msg));
-        };
-        (ws as any)._listener = listener;
-        claudeBridge.addListener(listener);
-
-        ws.send(
-          JSON.stringify({
+        const data = ws.data as WsData;
+        if (data.channel === "claude") {
+          const listener = (msg: ClaudeMessage) => { ws.send(JSON.stringify(msg)); };
+          data.listener = listener;
+          claudeBridge.addListener(listener);
+          ws.send(JSON.stringify({
             type: "status",
             content: claudeBridge.isRunning() ? "connected" : "ready",
             sessionId: claudeBridge.getSessionId(),
-          })
-        );
+          }));
+        }
+        // clipboard and tool channels will be added in later tasks
       },
       async message(ws, message) {
-        try {
-          const data = JSON.parse(String(message));
-
-          if (data.type === "message" && data.content) {
-            await claudeBridge.send(data.content);
+        const data = ws.data as WsData;
+        if (data.channel === "claude") {
+          try {
+            const msg = JSON.parse(String(message));
+            if (msg.type === "message" && msg.content) await claudeBridge.send(msg.content);
+            if (msg.type === "stop") claudeBridge.stop();
+          } catch {
+            ws.send(JSON.stringify({ type: "error", content: "Invalid message format" }));
           }
-
-          if (data.type === "stop") {
-            claudeBridge.stop();
-          }
-        } catch (err) {
-          ws.send(JSON.stringify({ type: "error", content: "Invalid message format" }));
         }
+        // clipboard and tool channels will be added in later tasks
       },
       close(ws) {
-        const listener = (ws as any)._listener;
-        if (listener) {
-          claudeBridge.removeListener(listener);
+        const data = ws.data as WsData;
+        if (data.channel === "claude" && data.listener) {
+          claudeBridge.removeListener(data.listener);
         }
+        // clipboard and tool channels will be added in later tasks
       },
     },
   });
