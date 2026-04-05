@@ -1,0 +1,18 @@
+{
+  "name": "devbridge",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "devbridge": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "bun run src/index.ts dev",
+    "test": "bun test",
+    "install-service": "bun run src/index.ts install",
+    "uninstall-service": "bun run src/index.ts uninstall"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "dependencies": {}
+}
