@@ -26,6 +26,10 @@ export interface DevBridgeConfig {
   clipboard: {
     maxHistory: number;
   };
+  sessions: {
+    scanIntervalSeconds: number;
+    activeThresholdMinutes: number;
+  };
 }
 
 export const DEFAULT_CONFIG: DevBridgeConfig = {
@@ -44,6 +48,10 @@ export const DEFAULT_CONFIG: DevBridgeConfig = {
   clipboard: {
     maxHistory: 50,
   },
+  sessions: {
+    scanIntervalSeconds: 5,
+    activeThresholdMinutes: 10,
+  },
 };
 
 export async function loadConfig(
@@ -58,6 +66,7 @@ export async function loadConfig(
       ...userConfig,
       fileBrowser: { ...DEFAULT_CONFIG.fileBrowser, ...userConfig.fileBrowser },
       clipboard: { ...DEFAULT_CONFIG.clipboard, ...userConfig.clipboard },
+      sessions: { ...DEFAULT_CONFIG.sessions, ...userConfig.sessions },
       tools: userConfig.tools ?? DEFAULT_CONFIG.tools,
     };
   }
